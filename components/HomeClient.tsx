@@ -233,34 +233,40 @@ export function HomeClient() {
 
       {/* Trusted Brands Strip */}
       <section className="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-10">
-        <div className="bg-white rounded-2xl border border-slate-200 px-5 py-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:px-5 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+          <div className="flex items-center justify-between gap-3">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
               {locale === "en" ? "Top Brands:" : "Topmerken:"}
             </span>
+            <Link
+              href="/brands"
+              className="lg:hidden text-xs font-bold text-[#0066FF] hover:underline shrink-0"
+            >
+              {locale === "en" ? "All brands →" : "Alle merken →"}
+            </Link>
           </div>
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3 flex-1">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:flex md:flex-wrap items-center gap-2 sm:gap-2.5 flex-1">
             {featuredBrands.map((brand) => (
               <Link
                 key={brand.id}
                 href={`/tires?brand=${encodeURIComponent(brand.name)}`}
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-blue-50 hover:text-[#0066FF] text-xs font-bold text-slate-700 border border-slate-100 transition-colors"
+                className="inline-flex items-center justify-center md:justify-start gap-2 px-3 py-2 md:py-1.5 rounded-lg bg-slate-50 hover:bg-blue-50 hover:text-[#0066FF] text-xs font-bold text-slate-700 border border-slate-100 transition-colors"
               >
                 {brand.logoUrl && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={brand.logoUrl}
                     alt={brand.name}
-                    className="h-4 w-auto max-w-12 object-contain"
+                    className="h-4 w-auto max-w-12 object-contain shrink-0"
                   />
                 )}
-                <span>{brand.name}</span>
+                <span className="truncate">{brand.name}</span>
               </Link>
             ))}
           </div>
           <Link
             href="/brands"
-            className="text-xs font-bold text-[#0066FF] hover:underline shrink-0"
+            className="hidden lg:inline-block text-xs font-bold text-[#0066FF] hover:underline shrink-0"
           >
             {locale === "en" ? "All brands →" : "Alle merken →"}
           </Link>
