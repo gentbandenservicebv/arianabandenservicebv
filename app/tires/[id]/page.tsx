@@ -5,6 +5,7 @@ import { TIRES_CATALOG, formatTireSize } from "@/lib/tires";
 import { getTireById } from "@/lib/get-tire";
 import { buildProductJsonLd, buildTireBreadcrumbJsonLd } from "@/lib/seo";
 import { TireDetailClient } from "@/components/TireDetailClient";
+import { TireDetailSkeleton } from "@/components/Skeletons";
 
 export function generateStaticParams() {
   return TIRES_CATALOG.map((tire) => ({ id: tire.id }));
@@ -84,13 +85,7 @@ export default function TireDetailPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16 text-sm text-slate-500">
-          Loading tire details...
-        </div>
-      }
-    >
+    <Suspense fallback={<TireDetailSkeleton />}>
       <TireDetailContent params={params} />
     </Suspense>
   );

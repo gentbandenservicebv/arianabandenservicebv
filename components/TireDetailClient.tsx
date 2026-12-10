@@ -13,10 +13,13 @@ import { getMountingFeeForRim } from "@/lib/settings";
 import { useShop } from "./ShopProvider";
 import {
   CheckIcon,
+  FuelPumpIcon,
   SeasonIcon,
   ShieldCheckIcon,
+  SoundWaveIcon,
   TireGraphic,
   TruckIcon,
+  WetGripIcon,
   WrenchIcon,
 } from "./Icons";
 import { TireCard } from "./TireCard";
@@ -149,29 +152,41 @@ export function TireDetailClient({ tire }: { tire: Tire }) {
             </div>
           )}
 
-          {/* Compact EU Label Summary */}
+          {/* Compact EU Label Summary (Icons) */}
           <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-3 gap-3">
-            <div className="bg-white rounded-xl p-2.5 border border-slate-200 text-center">
-              <div className="text-[11px] text-slate-500 mb-1">{t.modal.fuel}</div>
+            <div
+              className="bg-white rounded-xl p-3 border border-slate-200 flex items-center justify-center gap-2.5"
+              title={t.modal.fuel}
+              aria-label={`${t.modal.fuel}: ${liveTire.euLabel.fuel}`}
+            >
+              <FuelPumpIcon className="w-5 h-5 text-slate-600 shrink-0" />
               <span
                 className={`inline-flex w-7 h-7 rounded-lg items-center justify-center font-extrabold text-xs ${GRADE_COLOR[liveTire.euLabel.fuel]}`}
               >
                 {liveTire.euLabel.fuel}
               </span>
             </div>
-            <div className="bg-white rounded-xl p-2.5 border border-slate-200 text-center">
-              <div className="text-[11px] text-slate-500 mb-1">{t.modal.wet}</div>
+            <div
+              className="bg-white rounded-xl p-3 border border-slate-200 flex items-center justify-center gap-2.5"
+              title={t.modal.wet}
+              aria-label={`${t.modal.wet}: ${liveTire.euLabel.wetGrip}`}
+            >
+              <WetGripIcon className="w-5 h-5 text-[#0066FF] shrink-0" />
               <span
                 className={`inline-flex w-7 h-7 rounded-lg items-center justify-center font-extrabold text-xs ${GRADE_COLOR[liveTire.euLabel.wetGrip]}`}
               >
                 {liveTire.euLabel.wetGrip}
               </span>
             </div>
-            <div className="bg-white rounded-xl p-2.5 border border-slate-200 text-center">
-              <div className="text-[11px] text-slate-500 mb-1">{t.modal.noise}</div>
-              <div className="font-mono font-extrabold text-sm text-slate-900 leading-7">
+            <div
+              className="bg-white rounded-xl p-3 border border-slate-200 flex items-center justify-center gap-2"
+              title={t.modal.noise}
+              aria-label={`${t.modal.noise}: ${liveTire.euLabel.noiseDb} dB`}
+            >
+              <SoundWaveIcon className="w-5 h-5 text-slate-700 shrink-0" />
+              <span className="font-mono font-extrabold text-sm text-slate-900">
                 {liveTire.euLabel.noiseDb} dB
-              </div>
+              </span>
             </div>
           </div>
         </div>
@@ -520,7 +535,10 @@ export function TireDetailClient({ tire }: { tire: Tire }) {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-900">{t.modal.fuel}</span>
+                  <span className="inline-flex items-center gap-2 font-bold text-slate-900">
+                    <FuelPumpIcon className="w-5 h-5 text-slate-600" />
+                    <span>{t.modal.fuel}</span>
+                  </span>
                   <span
                     className={`w-8 h-8 rounded-lg inline-flex items-center justify-center font-extrabold text-sm ${GRADE_COLOR[liveTire.euLabel.fuel]}`}
                   >
@@ -534,7 +552,10 @@ export function TireDetailClient({ tire }: { tire: Tire }) {
 
               <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-900">{t.modal.wet}</span>
+                  <span className="inline-flex items-center gap-2 font-bold text-slate-900">
+                    <WetGripIcon className="w-5 h-5 text-[#0066FF]" />
+                    <span>{t.modal.wet}</span>
+                  </span>
                   <span
                     className={`w-8 h-8 rounded-lg inline-flex items-center justify-center font-extrabold text-sm ${GRADE_COLOR[liveTire.euLabel.wetGrip]}`}
                   >
@@ -548,7 +569,10 @@ export function TireDetailClient({ tire }: { tire: Tire }) {
 
               <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-900">{t.modal.noise}</span>
+                  <span className="inline-flex items-center gap-2 font-bold text-slate-900">
+                    <SoundWaveIcon className="w-5 h-5 text-slate-700" />
+                    <span>{t.modal.noise}</span>
+                  </span>
                   <span className="font-mono font-extrabold text-base text-slate-900">
                     {liveTire.euLabel.noiseDb} dB • Class {liveTire.euLabel.noiseClass || "B"}
                   </span>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CheckoutFailedClient } from "@/components/CheckoutFailedClient";
+import { CardPageSkeleton } from "@/components/Skeletons";
 
 export const metadata: Metadata = {
   title: "Betaling mislukt of geannuleerd",
@@ -10,13 +11,7 @@ export const metadata: Metadata = {
 export default function CheckoutFailedPage() {
   return (
     <main className="flex-1 bg-slate-50 px-4">
-      <Suspense
-        fallback={
-          <div className="max-w-lg mx-auto py-16 text-center text-sm text-slate-500">
-            Loading...
-          </div>
-        }
-      >
+      <Suspense fallback={<CardPageSkeleton />}>
         <CheckoutFailedClient />
       </Suspense>
     </main>

@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { prisma } from "./prisma";
 import { generateOrderInvoicePdf } from "./invoice-pdf";
 
 function getResendClient() {
@@ -48,11 +49,36 @@ export function getShopDetails() {
       "contact@arianabandenservice.be",
     appointmentEmail:
       process.env.APPOINTMENT_EMAIL || "afspraak@arianabandenservice.be",
-    baseUrl: (process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(
-      /\/$/,
-      ""
-    ),
+    openingHours: "Ma–Vr: 08:30–18:00 • Za: 09:00–16:00",
+    baseUrl: (
+      process.env.NEXT_PUBLIC_SITE_URL ||
+      process.env.BETTER_AUTH_URL ||
+      (process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+        : "") ||
+      "http://localhost:3000"
+    ).replace(/\/$/, ""),
   };
+}
+
+async function getLiveShopDetails() {
+  const fallback = getShopDetails();
+  try {
+    const row = await prisma.siteSettings.findUnique({
+      where: { id: "default" },
+    });
+    if (!row) return fallback;
+    return {
+      ...fallback,
+      name: row.shopName || fallback.name,
+      address: row.address || fallback.address,
+      phone: row.phone || fallback.phone,
+      email: process.env.CONTACT_EMAIL || row.email || fallback.email,
+      openingHours: row.openingHours || fallback.openingHours,
+    };
+  } catch {
+    return fallback;
+  }
 }
 
 async function sendEmailSafe({
@@ -104,28 +130,32 @@ export async function sendVerificationEmail({
   name,
   url,
 }: VerificationEmailParams) {
-  const shop = getShopDetails();
+  const shop = await getLiveShopDetails();
   await sendEmailSafe({
     to,
     channel: "verification",
-    subject: "Verify your Ariana Bandenservice account",
+    subject: `Bevestig uw account — ${shop.name}`,
     fallbackLog: `Verification link for ${to}: ${url}`,
     html: `
-      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #0f172a;">
-        <h2 style="margin: 0 0 12px; color: #0066FF;">${shop.name}</h2>
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #0f172a; background: #ffffff;">
+        <div style="border-bottom: 2px solid #0066FF; padding-bottom: 14px; margin-bottom: 20px;">
+          <img src="${shop.baseUrl}/logo.png" alt="${shop.name}" style="height: 38px; width: auto; display: block; margin-bottom: 8px;" />
+          <p style="margin: 0; font-size: 12px; color: #64748b;">E-mailadres bevestigen</p>
+        </div>
         <p style="margin: 0 0 16px; font-size: 15px; line-height: 1.5;">
-          Hi ${name || "there"},
+          Beste ${name || "klant"},
         </p>
         <p style="margin: 0 0 20px; font-size: 15px; line-height: 1.5;">
-          Thanks for registering at ${shop.name}. Please verify your email address to activate your account and manage your tire orders and workshop appointments.
+          Bedankt voor uw registratie bij ${shop.name}. Bevestig uw e-mailadres om uw account te activeren en uw bestellingen en montageafspraken te beheren.
         </p>
         <a href="${url}" style="display: inline-block; background: #0066FF; color: #ffffff; text-decoration: none; font-weight: 700; padding: 12px 22px; border-radius: 10px; font-size: 14px;">
-          Verify Email Address
+          E-mailadres Bevestigen
         </a>
         <div style="margin-top: 28px; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b; line-height: 1.6;">
           <strong>${shop.name}</strong><br />
           ${shop.address}<br />
-          Tel: ${shop.phone} • Email: ${shop.email}
+          Tel: ${shop.phone} • E-mail: ${shop.email}<br />
+          ${shop.openingHours}
         </div>
       </div>
     `,
@@ -141,7 +171,7 @@ export async function sendPasswordResetEmail({
   name?: string;
   url: string;
 }) {
-  const shop = getShopDetails();
+  const shop = await getLiveShopDetails();
   await sendEmailSafe({
     to,
     channel: "verification",
@@ -184,29 +214,33 @@ export async function sendAppointmentOtpEmail({
   name: string;
   code: string;
 }) {
-  const shop = getShopDetails();
+  const shop = await getLiveShopDetails();
   await sendEmailSafe({
     to,
     channel: "verification",
-    subject: `${code} is your ${shop.name} verification code`,
+    subject: `${code} is uw verificatiecode — ${shop.name}`,
     fallbackLog: `Appointment OTP code for ${to}: ${code}`,
     html: `
-      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #0f172a;">
-        <h2 style="margin: 0 0 12px; color: #0066FF;">${shop.name}</h2>
-        <p style="margin: 0 0 12px; font-size: 15px;">Hi ${name || "there"},</p>
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #0f172a; background: #ffffff;">
+        <div style="border-bottom: 2px solid #0066FF; padding-bottom: 14px; margin-bottom: 20px;">
+          <img src="${shop.baseUrl}/logo.png" alt="${shop.name}" style="height: 38px; width: auto; display: block; margin-bottom: 8px;" />
+          <p style="margin: 0; font-size: 12px; color: #64748b;">Afspraak verificatiecode</p>
+        </div>
+        <p style="margin: 0 0 12px; font-size: 15px;">Beste ${name || "klant"},</p>
         <p style="margin: 0 0 18px; font-size: 15px; line-height: 1.5;">
-          Enter this 6-digit verification code to confirm your workshop appointment:
+          Voer deze 6-cijferige verificatiecode in om uw werkplaatsafspraak te bevestigen:
         </p>
         <div style="display: inline-block; font-family: monospace; font-size: 28px; font-weight: 800; letter-spacing: 6px; background: #f1f5f9; color: #0f172a; padding: 14px 24px; border-radius: 12px; border: 1px solid #cbd5e1;">
           ${code}
         </div>
         <p style="margin: 18px 0 0; font-size: 12px; color: #64748b;">
-          This code expires in 15 minutes.
+          Deze code is 15 minuten geldig.
         </p>
         <div style="margin-top: 28px; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b; line-height: 1.6;">
           <strong>${shop.name}</strong><br />
           ${shop.address}<br />
-          Tel: ${shop.phone} • Email: ${shop.email}
+          Tel: ${shop.phone} • E-mail: ${shop.email}<br />
+          ${shop.openingHours}
         </div>
       </div>
     `,
@@ -240,53 +274,59 @@ export async function sendAppointmentStatusEmail({
   status: string;
   manageToken?: string | null;
 }) {
-  const shop = getShopDetails();
+  const shop = await getLiveShopDetails();
   const manageUrl = manageToken
     ? `${shop.baseUrl}/appointments/${appointmentId}?token=${manageToken}`
     : `${shop.baseUrl}/appointments/${appointmentId}`;
 
   const serviceLabels: Record<string, string> = {
-    mounting: "Mounting & Digital Balancing",
-    mounting_alignment: "Mounting, Balancing & 3D Wheel Alignment",
-    seasonal_swap: "Seasonal Tire Swap & TPMS Check",
+    mounting: "Monteren & Digitaal Balanceren",
+    mounting_alignment: "Montage, Balanceren & 3D-Uitlijning",
+    seasonal_swap: "Seizoenswissel & TPMS-controle",
   };
 
-  const statusLabel: Record<string, { title: string; body: string; badgeBg: string; badgeText: string }> = {
+  const statusLabel: Record<string, { title: string; label: string; body: string; badgeBg: string; badgeText: string }> = {
     pending: {
-      title: "Appointment Request Received",
-      body: "Thank you for booking with Ariana Bandenservice! We have reserved your requested time slot and will confirm it shortly. If you need to change the date or cancel, use the button below.",
+      title: "Afspraakaanvraag Ontvangen",
+      label: "IN AFWACHTING",
+      body: `Bedankt voor uw boeking bij ${shop.name}! Wij hebben uw gekozen tijdstip gereserveerd en bevestigen deze spoedig. Wilt u uw afspraak wijzigen of annuleren? Gebruik de knop hieronder.`,
       badgeBg: "#eff6ff",
       badgeText: "#0066FF",
     },
     confirmed: {
-      title: "Appointment Confirmed",
-      body: "Good news — your workshop appointment is confirmed! Please arrive 10 minutes before your scheduled time at our workshop.",
+      title: "Afspraak Bevestigd",
+      label: "BEVESTIGD",
+      body: "Goed nieuws — uw werkplaatsafspraak is bevestigd! Gelieve 10 minuten vóór uw afgesproken tijdstip aanwezig te zijn in onze werkplaats.",
       badgeBg: "#ecfdf5",
       badgeText: "#047857",
     },
     in_progress: {
-      title: "Your Vehicle Is In Our Workshop",
-      body: "Our technicians are currently mounting and balancing your tires.",
+      title: "Uw Voertuig Staat in Onze Werkplaats",
+      label: "IN BEHANDELING",
+      body: "Onze monteurs zijn momenteel bezig met het monteren en balanceren van uw banden.",
       badgeBg: "#fef3c7",
       badgeText: "#b45309",
     },
     completed: {
-      title: "Service Completed — Ready for Pickup",
-      body: "Your tires are mounted, balanced, and ready! Thank you for choosing Ariana Bandenservice.",
+      title: "Montage Voltooid — Klaar voor Vertrek",
+      label: "VOLTOOID",
+      body: `Uw banden zijn gemonteerd, gebalanceerd en klaar! Bedankt voor uw vertrouwen in ${shop.name}.`,
       badgeBg: "#ecfdf5",
       badgeText: "#047857",
     },
     cancelled: {
-      title: "Appointment Cancelled",
-      body: "Your workshop appointment has been cancelled. You can reschedule or book a new time slot anytime using the button below.",
+      title: "Afspraak Geannuleerd",
+      label: "GEANNULEERD",
+      body: "Uw werkplaatsafspraak is geannuleerd. U kunt op elk moment een nieuwe datum kiezen via de knop hieronder.",
       badgeBg: "#fef2f2",
       badgeText: "#b91c1c",
     },
   };
 
   const info = statusLabel[status] ?? {
-    title: `Appointment Update: ${status}`,
-    body: `Your appointment status has been updated to "${status}".`,
+    title: `Afspraakupdate: ${status}`,
+    label: status.toUpperCase(),
+    body: `De status van uw afspraak is bijgewerkt naar "${status}".`,
     badgeBg: "#f1f5f9",
     badgeText: "#0f172a",
   };
@@ -300,17 +340,17 @@ export async function sendAppointmentStatusEmail({
     html: `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #0f172a; background: #ffffff;">
         <div style="border-bottom: 2px solid #0066FF; padding-bottom: 14px; margin-bottom: 20px;">
-          <h2 style="margin: 0; color: #0066FF; font-size: 20px;">${shop.name}</h2>
-          <p style="margin: 4px 0 0; font-size: 12px; color: #64748b;">New &amp; Inspected Used Tires • Workshop &amp; Mounting</p>
+          <img src="${shop.baseUrl}/logo.png" alt="${shop.name}" style="height: 40px; width: auto; display: block; margin-bottom: 8px;" />
+          <p style="margin: 0; font-size: 12px; color: #64748b;">Nieuwe &amp; Gekeurde 2dehands Banden • Werkplaats &amp; Montage</p>
         </div>
 
         <span style="display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; background: ${info.badgeBg}; color: ${info.badgeText}; margin-bottom: 12px;">
-          ${status.replace("_", " ")}
+          ${info.label}
         </span>
 
         <h3 style="margin: 0 0 12px; font-size: 20px; color: #0f172a;">${info.title}</h3>
         <p style="margin: 0 0 14px; font-size: 15px; line-height: 1.55;">
-          Hi ${name},
+          Beste ${name},
         </p>
         <p style="margin: 0 0 20px; font-size: 15px; line-height: 1.55; color: #334155;">
           ${info.body}
@@ -319,36 +359,36 @@ export async function sendAppointmentStatusEmail({
         <!-- Appointment Details Card -->
         <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px 20px; font-size: 14px; line-height: 1.7; margin-bottom: 22px;">
           <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: #64748b; margin-bottom: 8px;">
-            Appointment Details
+            Afspraakgegevens
           </div>
-          <div><strong>Reference:</strong> <span style="font-family: monospace;">${appointmentId}</span></div>
-          <div><strong>Tire:</strong> ${tireSummary}</div>
+          <div><strong>Referentie:</strong> <span style="font-family: monospace;">${appointmentId}</span></div>
+          <div><strong>Band:</strong> ${tireSummary}</div>
           ${serviceType ? `<div><strong>Service:</strong> ${serviceLabels[serviceType] || serviceType.replace("_", " ")}</div>` : ""}
-          <div><strong>Date &amp; Time:</strong> ${appointmentDate} at ${timeSlot}</div>
-          ${licensePlate || carModel ? `<div><strong>Vehicle:</strong> ${licensePlate || ""} ${carModel ? `(${carModel})` : ""}</div>` : ""}
-          ${typeof estimatedTotal === "number" ? `<div><strong>Estimated Total (incl. VAT):</strong> €${estimatedTotal.toFixed(2)}</div>` : ""}
+          <div><strong>Datum &amp; Tijdstip:</strong> ${appointmentDate} om ${timeSlot}</div>
+          ${licensePlate || carModel ? `<div><strong>Voertuig:</strong> ${licensePlate || ""} ${carModel ? `(${carModel})` : ""}</div>` : ""}
+          ${typeof estimatedTotal === "number" ? `<div><strong>Geschat totaal (incl. BTW):</strong> €${estimatedTotal.toFixed(2)}</div>` : ""}
         </div>
 
         <!-- Manage / Update / Cancel CTA -->
         <div style="margin-bottom: 24px;">
           <a href="${manageUrl}" style="display: inline-block; background: #0066FF; color: #ffffff; text-decoration: none; font-weight: 700; padding: 13px 24px; border-radius: 12px; font-size: 14px;">
-            Manage, Update or Cancel Appointment
+            Afspraak Beheren, Wijzigen of Annuleren
           </a>
           <p style="margin: 10px 0 0; font-size: 12px; color: #64748b;">
-            Or open this link: <a href="${manageUrl}" style="color: #0066FF;">${manageUrl}</a>
+            Of open deze link: <a href="${manageUrl}" style="color: #0066FF;">${manageUrl}</a>
           </p>
         </div>
 
         <!-- Workshop Location & Contact -->
         <div style="background: #0b1220; color: #cbd5e1; border-radius: 14px; padding: 18px 20px; font-size: 13px; line-height: 1.7;">
           <div style="color: #ffffff; font-weight: 800; font-size: 14px; margin-bottom: 6px;">
-            ${shop.name} — Workshop Location &amp; Contact
+            ${shop.name} — Locatie &amp; Contact
           </div>
-          <div><strong>Address:</strong> ${shop.address}</div>
-          <div><strong>Phone:</strong> <a href="tel:${shop.phone.replace(/\s+/g, "")}" style="color: #60a5fa; text-decoration: none;">${shop.phone}</a></div>
-          <div><strong>Email:</strong> <a href="mailto:${shop.appointmentEmail}" style="color: #60a5fa; text-decoration: none;">${shop.appointmentEmail}</a></div>
+          <div><strong>Adres:</strong> ${shop.address}</div>
+          <div><strong>Telefoon:</strong> <a href="tel:${shop.phone.replace(/\s+/g, "")}" style="color: #60a5fa; text-decoration: none;">${shop.phone}</a></div>
+          <div><strong>E-mail:</strong> <a href="mailto:${shop.appointmentEmail}" style="color: #60a5fa; text-decoration: none;">${shop.appointmentEmail}</a></div>
           <div style="margin-top: 6px; font-size: 12px; color: #94a3b8;">
-            Mon – Fri: 08:30 – 18:00 • Saturday: 09:00 – 16:00
+            <strong>Openingsuren:</strong> ${shop.openingHours}
           </div>
         </div>
       </div>
@@ -369,7 +409,7 @@ export async function sendContactInquiryEmail({
   tireInfo?: string;
   message: string;
 }) {
-  const shop = getShopDetails();
+  const shop = await getLiveShopDetails();
   const shopRecipient =
     process.env.CONTACT_EMAIL || process.env.SHOP_EMAIL || shop.email;
 
@@ -377,16 +417,16 @@ export async function sendContactInquiryEmail({
     to: shopRecipient,
     channel: "contact",
     replyTo: email,
-    subject: `New Contact Inquiry from ${name} — ${shop.name}`,
+    subject: `Nieuw contactbericht van ${name} — ${shop.name}`,
     fallbackLog: `Contact inquiry from ${name} (${email}): ${message}`,
     html: `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #0f172a;">
-        <h2 style="margin: 0 0 12px; color: #0066FF;">New Contact Message</h2>
+        <h2 style="margin: 0 0 12px; color: #0066FF;">Nieuw Contactbericht</h2>
         <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; font-size: 14px; line-height: 1.7; margin-bottom: 16px;">
-          <div><strong>Name:</strong> ${name}</div>
-          <div><strong>Email:</strong> ${email}</div>
-          ${phone ? `<div><strong>Phone:</strong> ${phone}</div>` : ""}
-          ${tireInfo ? `<div><strong>Tire Size / Plate:</strong> ${tireInfo}</div>` : ""}
+          <div><strong>Naam:</strong> ${name}</div>
+          <div><strong>E-mail:</strong> ${email}</div>
+          ${phone ? `<div><strong>Telefoon:</strong> ${phone}</div>` : ""}
+          ${tireInfo ? `<div><strong>Bandenmaat / Kenteken:</strong> ${tireInfo}</div>` : ""}
         </div>
         <div style="font-size: 14px; line-height: 1.6; white-space: pre-wrap;">${message}</div>
       </div>
@@ -397,19 +437,22 @@ export async function sendContactInquiryEmail({
     to: email,
     channel: "contact",
     replyTo: shopRecipient,
-    subject: `We received your message — ${shop.name}`,
+    subject: `Wij hebben uw bericht ontvangen — ${shop.name}`,
     fallbackLog: `Contact auto-reply to ${email}`,
     html: `
-      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #0f172a;">
-        <h2 style="margin: 0 0 12px; color: #0066FF;">${shop.name}</h2>
-        <p style="font-size: 15px; line-height: 1.5;">Hi ${name},</p>
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #0f172a; background: #ffffff;">
+        <div style="border-bottom: 2px solid #0066FF; padding-bottom: 14px; margin-bottom: 20px;">
+          <img src="${shop.baseUrl}/logo.png" alt="${shop.name}" style="height: 38px; width: auto; display: block; margin-bottom: 8px;" />
+        </div>
+        <p style="font-size: 15px; line-height: 1.5;">Beste ${name},</p>
         <p style="font-size: 15px; line-height: 1.5;">
-          Thank you for contacting ${shop.name}. Our team will reply as soon as possible.
+          Bedankt voor uw bericht aan ${shop.name}. Ons team neemt zo spoedig mogelijk contact met u op.
         </p>
         <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b; line-height: 1.6;">
           <strong>${shop.name}</strong><br />
           ${shop.address}<br />
-          Tel: ${shop.phone} • Email: ${shop.email}
+          Tel: ${shop.phone} • E-mail: ${shop.email}<br />
+          ${shop.openingHours}
         </div>
       </div>
     `,
@@ -454,7 +497,7 @@ export async function sendOrderConfirmationEmail({
   customerPhone?: string;
   licensePlate?: string | null;
 }) {
-  const shop = getShopDetails();
+  const shop = await getLiveShopDetails();
   const isWorkshop = fulfillment === "workshop";
 
   let pdfAttachment: { filename: string; content: Buffer }[] | undefined;
@@ -605,7 +648,7 @@ export async function sendOrderFailedEmail({
   orderId: string;
   total: number;
 }) {
-  const shop = getShopDetails();
+  const shop = await getLiveShopDetails();
   await sendEmailSafe({
     to,
     channel: "default",
@@ -647,7 +690,7 @@ export async function sendOrderStatusEmail({
   total: number;
   items: OrderEmailItem[];
 }) {
-  const shop = getShopDetails();
+  const shop = await getLiveShopDetails();
 
   const statusMeta: Record<
     string,

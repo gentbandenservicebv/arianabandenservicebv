@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BrandsClient } from "@/components/BrandsClient";
+import { BrandsPageSkeleton } from "@/components/Skeletons";
 
 export const metadata: Metadata = {
   title: "Bandenmerken",
@@ -11,13 +12,7 @@ export const metadata: Metadata = {
 
 export default function BrandsPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16 text-sm text-slate-500">
-          Loading brands...
-        </div>
-      }
-    >
+    <Suspense fallback={<BrandsPageSkeleton />}>
       <BrandsClient />
     </Suspense>
   );

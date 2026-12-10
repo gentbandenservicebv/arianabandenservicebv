@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { TiresCatalogClient } from "@/components/TiresCatalogClient";
+import { CatalogPageSkeleton } from "@/components/Skeletons";
 
 export const metadata: Metadata = {
   title: "2dehands Banden | Gekeurde A-Merk Occasie Banden",
@@ -18,13 +19,7 @@ export const metadata: Metadata = {
 
 export default function UsedTiresPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16 text-sm text-slate-500">
-          Loading inspected used tires...
-        </div>
-      }
-    >
+    <Suspense fallback={<CatalogPageSkeleton />}>
       <TiresCatalogClient mode="used" />
     </Suspense>
   );
