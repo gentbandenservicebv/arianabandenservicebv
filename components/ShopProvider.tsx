@@ -137,11 +137,38 @@ const ShopContext = createContext<ShopContextValue | null>(null);
 
 const ORDERS_STORAGE_KEY = "abs_orders_v1";
 const CART_STORAGE_KEY = "abs_cart_v1";
+const LOCALE_STORAGE_KEY = "abs_locale_v1";
+
+function detectDeviceLocale(): Locale | null {
+  if (typeof navigator === "undefined") return null;
+  const langs =
+    Array.isArray(navigator.languages) && navigator.languages.length > 0
+      ? navigator.languages
+      : [navigator.language];
+  for (const raw of langs) {
+    if (!raw) continue;
+    const code = raw.toLowerCase();
+    if (code.startsWith("nl")) return "nl";
+    if (code.startsWith("en")) return "en";
+  }
+  return null;
+}
 
 export function ShopProvider({ children }: { children: React.ReactNode }) {
   const { data: session, isPending: sessionPending } = useSession();
 
-  const [locale, setLocale] = useState<Locale>("en");
+  const [locale, setLocaleState] = useState<Locale>("nl");
+  const localeUserChosenRef = useRef(false);
+
+  const setLocale = (nextLocale: Locale) => {
+    localeUserChosenRef.current = true;
+    setLocaleState(nextLocale);
+    try {
+      localStorage.setItem(LOCALE_STORAGE_KEY, nextLocale);
+    } catch {
+      // Ignore storage errors
+    }
+  };
   const [settings, setSettings] = useState<SiteSettingsData>(DEFAULT_SITE_SETTINGS);
   const [brands, setBrands] = useState<BrandItem[]>(DEFAULT_BRANDS);
   const [tires, setTires] = useState<Tire[]>(TIRES_CATALOG);
@@ -190,8 +217,10 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       .then((data) => {
         if (data?.settings) {
           setSettings(data.settings);
-          if (data.settings.defaultLocale === "nl" || data.settings.defaultLocale === "en") {
-            setLocale(data.settings.defaultLocale);
+          if (!localeUserChosenRef.current && !detectDeviceLocale()) {
+            if (data.settings.defaultLocale === "nl" || data.settings.defaultLocale === "en") {
+              setLocaleState(data.settings.defaultLocale);
+            }
           }
         }
       })
@@ -199,6 +228,17 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
 
     const timer = setTimeout(() => {
       try {
+        const savedLocale = localStorage.getItem(LOCALE_STORAGE_KEY);
+        if (savedLocale === "nl" || savedLocale === "en") {
+          localeUserChosenRef.current = true;
+          setLocaleState(savedLocale);
+        } else {
+          const deviceLocale = detectDeviceLocale();
+          if (deviceLocale) {
+            setLocaleState(deviceLocale);
+          }
+        }
+
         const savedOrders = localStorage.getItem(ORDERS_STORAGE_KEY);
         if (savedOrders) setOrders(JSON.parse(savedOrders));
 
