@@ -44,22 +44,6 @@ export default function LoginPage() {
     }
   };
 
-  const quickAdminLogin = async () => {
-    setError("");
-    setLoading(true);
-    const { error: signInError } = await signIn.email({
-      email: "admin@arianabandenservice.example",
-      password: "admin1234",
-    });
-    setLoading(false);
-    if (signInError) {
-      setError(signInError.message || "Admin sign in failed.");
-      return;
-    }
-    router.push("/admin");
-    router.refresh();
-  };
-
   return (
     <main className="flex-1 bg-slate-50 py-12 px-4 sm:px-6 flex items-center justify-center">
       <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
@@ -99,9 +83,17 @@ export default function LoginPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              {locale === "en" ? "Password" : "Wachtwoord"}
-            </label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-semibold text-slate-700">
+                {locale === "en" ? "Password" : "Wachtwoord"}
+              </label>
+              <Link
+                href="/forgot-password"
+                className="text-xs font-bold text-[#0066FF] hover:underline"
+              >
+                {locale === "en" ? "Forgot password?" : "Wachtwoord vergeten?"}
+              </Link>
+            </div>
             <input
               required
               type="password"

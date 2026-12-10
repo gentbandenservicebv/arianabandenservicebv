@@ -132,6 +132,49 @@ export async function sendVerificationEmail({
   });
 }
 
+export async function sendPasswordResetEmail({
+  to,
+  name,
+  url,
+}: {
+  to: string;
+  name?: string;
+  url: string;
+}) {
+  const shop = getShopDetails();
+  await sendEmailSafe({
+    to,
+    channel: "verification",
+    subject: `Wachtwoord resetten — ${shop.name}`,
+    fallbackLog: `Password reset link for ${to}: ${url}`,
+    html: `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #0f172a; background: #ffffff;">
+        <div style="border-bottom: 2px solid #0066FF; padding-bottom: 14px; margin-bottom: 20px;">
+          <img src="${shop.baseUrl}/logo.png" alt="${shop.name}" style="height: 38px; width: auto; display: block; margin-bottom: 8px;" />
+          <p style="margin: 0; font-size: 12px; color: #64748b;">Wachtwoord herstellen</p>
+        </div>
+        <p style="margin: 0 0 14px; font-size: 15px; line-height: 1.5;">
+          Beste ${name || "klant"},
+        </p>
+        <p style="margin: 0 0 20px; font-size: 14px; line-height: 1.6; color: #334155;">
+          Wij hebben een verzoek ontvangen om het wachtwoord van uw account bij ${shop.name} te resetten. Klik op de knop hieronder om een nieuw wachtwoord in te stellen:
+        </p>
+        <a href="${url}" style="display: inline-block; background: #0066FF; color: #ffffff; text-decoration: none; font-weight: 700; padding: 12px 22px; border-radius: 10px; font-size: 14px;">
+          Nieuw Wachtwoord Instellen
+        </a>
+        <p style="margin: 18px 0 0; font-size: 12px; color: #64748b; line-height: 1.5;">
+          Heeft u dit niet aangevraagd? Dan kunt u deze e-mail veilig negeren.
+        </p>
+        <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b; line-height: 1.6;">
+          <strong>${shop.name}</strong><br />
+          ${shop.address}<br />
+          Tel: ${shop.phone} • E-mail: ${shop.email}
+        </div>
+      </div>
+    `,
+  });
+}
+
 export async function sendAppointmentOtpEmail({
   to,
   name,
