@@ -127,19 +127,7 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            {locale === "en" ? "Demo Admin Access" : "Demo Admin Toegang"}
-          </div>
-          <button
-            type="button"
-            disabled={loading}
-            onClick={quickAdminLogin}
-            className="w-full h-9 rounded-lg border border-blue-200 bg-blue-50 text-xs font-semibold text-[#0066FF] hover:bg-blue-100 cursor-pointer"
-          >
-            Sign in as Demo Admin (admin@arianabandenservice.example)
-          </button>
-        </div>
+
 
         <div className="pt-2 border-t border-slate-100 text-center text-xs text-slate-600">
           {locale === "en" ? "New to Ariana Bandenservice?" : "Nog geen account?"}{" "}
