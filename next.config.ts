@@ -2,8 +2,16 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  images: {
+    unoptimized: true,
+    remotePatterns: [
+      { protocol: "https", hostname: "utfs.io" },
+      { protocol: "https", hostname: "*.ufs.sh" },
+    ],
+  },
   experimental: {
     agentFeedback: true,
+    turbopackPluginRuntimeStrategy: "workerThreads",
   },
   cacheComponents: true,
   partialPrefetching: true,

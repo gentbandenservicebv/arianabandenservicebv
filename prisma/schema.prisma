@@ -1,0 +1,229 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  phone         String?   @default("")
+  licensePlate  String?   @default("")
+  role          String    @default("customer")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  orders        Order[]
+  appointments  Appointment[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@map("account")
+}
+
+model Verification {
+  id         String    @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime? @default(now())
+  updatedAt  DateTime? @updatedAt
+
+  @@map("verification")
+}
+
+model Tire {
+  id           String      @id
+  brand        String
+  model        String
+  width        Int
+  aspectRatio  Int
+  rimDiameter  Int
+  loadIndex    String
+  speedIndex   String
+  season       String
+  condition    String
+  vehicleType  String
+  price        Float
+  originalPrice Float?
+  stock        Int
+  inStockWorkshop Boolean   @default(true)
+  montageAvailable Boolean  @default(true)
+  fuelGrade     String
+  wetGripGrade  String
+  noiseDb       Int
+  noiseClass    String      @default("B")
+  treadDepthMm  Float
+  dotYear       Int
+  dotCode       String?
+  xl            Boolean     @default(false)
+  runFlat       Boolean     @default(false)
+  threePmsf     Boolean     @default(false)
+  rimProtector  Boolean     @default(false)
+  evReady       Boolean     @default(false)
+  homologation  String?
+  repairHistory String      @default("none")
+  ean           String?
+  tier          String      @default("premium")
+  description   String?
+  highlights   String[]
+  imageUrl     String?
+  images       String[]    @default([])
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  orderItems   OrderItem[]
+}
+
+model Order {
+  id            String      @id
+  userId        String?
+  user          User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  customerName  String
+  customerEmail String
+  customerPhone String
+  licensePlate  String?
+  fulfillment   String
+  preferredDate String?
+  address       String?
+  postalCity    String?
+  mountingTotal Float       @default(0)
+  shippingFee   Float       @default(0)
+  total         Float
+  status        String      @default("pending")
+  createdAt     DateTime    @default(now())
+  items         OrderItem[]
+}
+
+model OrderItem {
+  id        String @id @default(cuid())
+  orderId   String
+  order     Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  tireId    String
+  tire      Tire   @relation(fields: [tireId], references: [id], onDelete: Restrict)
+  brand     String
+  model     String
+  size      String
+  condition String
+  quantity  Int
+  unitPrice Float
+}
+
+model Appointment {
+  id              String   @id
+  userId          String?
+  user            User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  tireId          String
+  tireBrand       String
+  tireModel       String
+  tireSize        String
+  tireCondition   String
+  quantity        Int
+  serviceType     String
+  appointmentDate String
+  timeSlot        String
+  customerName    String
+  customerEmail   String
+  customerPhone   String
+  licensePlate    String?
+  carModel        String?
+  notes           String?
+  estimatedTotal  Float
+  status          String   @default("pending")
+  manageToken     String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model SiteSettings {
+  id                   String   @id @default("default")
+  shopName             String   @default("Ariana Bandenservice")
+  address              String   @default("Provinciebaan 192, 8880 Ledegem")
+  phone                String   @default("+32 467 66 21 97")
+  email                String   @default("info@arianabandenservice.be")
+  openingHours         String   @default("Mon–Fri: 08:30–18:00 • Sat: 09:00–16:00")
+  promoBannerEn        String   @default("Free delivery from 2 tires • Same-day mounting at Ariana Bandenservice")
+  promoBannerNl        String   @default("Gratis verzending vanaf 2 banden • Directe montage bij Ariana Bandenservice")
+  defaultLocale        String   @default("en")
+  mountingFeePerTire   Float    @default(17.5)
+  mountingFeesByRim    Json     @default("{\"13\":15,\"14\":15,\"15\":15,\"16\":17.5,\"17\":19.5,\"18\":22.5,\"19\":25,\"20\":27.5,\"21\":30,\"22\":32.5}")
+  alignmentFee         Float    @default(59.0)
+  seasonalSwapFee      Float    @default(15.0)
+  singleTireShipping   Float    @default(12.5)
+  freeShippingMinTires Int      @default(2)
+  supplierLeadDays     Int      @default(3)
+  appointmentTimeSlots String[] @default(["09:00", "10:30", "12:00", "13:30", "15:00", "16:30"])
+  maxBookingsPerSlot   Int      @default(1)
+  closedWeekdays       Int[]    @default([0])
+  enableStripeCheckout Boolean  @default(true)
+  enableAppointments   Boolean  @default(true)
+  updatedAt            DateTime @updatedAt
+}
+
+model Brand {
+  id          String   @id
+  name        String   @unique
+  slug        String   @unique
+  logoUrl     String?
+  tier        String   @default("premium")
+  country     String?
+  description String?
+  featured    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model CookieConsent {
+  id        String   @id @default(cuid())
+  visitorId String   @unique
+  userId    String?
+  userEmail String?
+  userName  String?
+  necessary Boolean  @default(true)
+  analytics Boolean  @default(false)
+  marketing Boolean  @default(false)
+  choice    String
+  locale    String   @default("nl")
+  pageUrl   String?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
