@@ -7,7 +7,8 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { DEFAULT_SITE_SETTINGS } from "@/lib/settings";
 import { buildLocalBusinessJsonLd, getSiteUrl } from "@/lib/seo";
-
+import { Analytics } from "@vercel/analytics/next"
+import { SpeedInsights } from "@vercel/speed-insights/next"
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -95,6 +96,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           }}
         />
         <ShopProvider>
+          <Analytics />
+          <SpeedInsights />
           <Suspense fallback={<div className="h-24 bg-white border-b border-slate-200" />}>
             <SiteHeader />
           </Suspense>
